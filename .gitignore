@@ -35,3 +35,6 @@ yarn-error.log*
 *.tsbuildinfo
 next-env.d.ts
 .env.local
+
+# gekopieerd bij het bouwen
+/public/pdf.worker.min.mjs
