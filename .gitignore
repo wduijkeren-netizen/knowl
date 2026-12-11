@@ -38,3 +38,4 @@ next-env.d.ts
 
 # gekopieerd bij het bouwen
 /public/pdf.worker.min.mjs
+.env*
