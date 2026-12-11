@@ -1,16 +1,21 @@
 import { sanitizeNote } from '@/lib/sanitizeNote'
 import { createClient } from '@/lib/supabase/server'
+import { viaSharedRpc } from '@/lib/shared'
+
+type SharedNote = { id: string; title: string; content: string; subject: string | null; updated_at: string }
+
+async function loadNote(token: string) {
+  const supabase = await createClient()
+  return viaSharedRpc<SharedNote>(supabase, 'get_shared_note', token, async () => {
+    const { data } = await supabase.from('notes').select('id, title, content, subject, updated_at').eq('share_token', token).eq('is_public', true).maybeSingle()
+    return data as SharedNote | null
+  })
+}
 import { notFound } from 'next/navigation'
 import Link from 'next/link'
 
 export async function generateMetadata({ params }: { params: { token: string } }) {
-  const supabase = await createClient()
-  const { data: note } = await supabase
-    .from('notes')
-    .select('title, content, subject')
-    .eq('share_token', params.token)
-    .eq('is_public', true)
-    .maybeSingle()
+  const note = await loadNote(params.token)
   if (!note) return { title: 'Notitie — Knowl' }
   const plainText = note.content?.replace(/<[^>]*>/g, '').trim().slice(0, 160)
   return {
@@ -20,15 +25,7 @@ export async function generateMetadata({ params }: { params: { token: string } }
 }
 
 export default async function GedeeldeNotitie({ params }: { params: { token: string } }) {
-  const supabase = await createClient()
-
-  const { data: note } = await supabase
-    .from('notes')
-    .select('id, title, content, subject, updated_at')
-    .eq('share_token', params.token)
-    .eq('is_public', true)
-    .maybeSingle()
-
+  const note = await loadNote(params.token)
   if (!note) notFound()
 
   const wordCount = note.content?.replace(/<[^>]*>/g, '').trim().split(/\s+/).filter(Boolean).length ?? 0
