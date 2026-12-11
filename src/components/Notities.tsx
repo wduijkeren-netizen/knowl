@@ -12,6 +12,7 @@ import {
 import { createClient } from '@/lib/supabase/client'
 import { useLanguage } from '@/lib/i18n/LanguageContext'
 import { NO_SUBJECT_COLOR, buildSubjectColors } from '@/lib/subjectColors'
+import { sanitizeNoteClient } from '@/lib/sanitizeNoteClient'
 import { clearDraft, readDraft, shouldRestore, writeDraft, type NoteValues } from '@/lib/noteDrafts'
 
 type Note = { id: string; title: string; content: string; subject: string | null; updated_at: string; share_token: string | null; is_public: boolean }
@@ -153,7 +154,7 @@ export default function Notities({ userId, initialNotes, subjects }: Props) {
           setContent(d.content)
           setSubject(d.subject)
           current.current = { id: note.id, title: d.title, content: d.content, subject: d.subject }
-          if (editorRef.current) editorRef.current.innerHTML = d.content
+          if (editorRef.current) editorRef.current.innerHTML = sanitizeNoteClient(d.content)
         }
       } else clearDraft(note.id)
     }
@@ -170,7 +171,7 @@ export default function Notities({ userId, initialNotes, subjects }: Props) {
   useEffect(() => {
     if (!editorRef.current || !selectedId) return
     document.execCommand('defaultParagraphSeparator', false, 'p')
-    editorRef.current.innerHTML = current.current.content || ''
+    editorRef.current.innerHTML = sanitizeNoteClient(current.current.content)
   }, [selectedId])
 
   function selectNote(note: Note) {
@@ -585,6 +586,13 @@ export default function Notities({ userId, initialNotes, subjects }: Props) {
               )}
 
               <div ref={editorRef} contentEditable suppressContentEditableWarning onInput={handleInput} onKeyDown={handleKeyDown}
+                onPaste={e => {
+                  const html = e.clipboardData.getData('text/html')
+                  if (!html) return
+                  e.preventDefault()
+                  document.execCommand('insertHTML', false, sanitizeNoteClient(html))
+                  handleInput()
+                }}
                 role="textbox" aria-multiline="true" aria-label="Notitie"
                 data-placeholder={n.placeholder?.split('\n')[0] ?? 'Begin met typen...'}
                 className="notes-editor flex-1 px-6 py-4 text-sm overflow-y-auto min-h-0" />

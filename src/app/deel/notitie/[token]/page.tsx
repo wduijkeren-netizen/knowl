@@ -1,3 +1,4 @@
+import { sanitizeNote } from '@/lib/sanitizeNote'
 import { createClient } from '@/lib/supabase/server'
 import { notFound } from 'next/navigation'
 import Link from 'next/link'
@@ -59,7 +60,7 @@ export default async function GedeeldeNotitie({ params }: { params: { token: str
 
           <div className="px-8 py-7 notes-editor">
             {note.content ? (
-              <div dangerouslySetInnerHTML={{ __html: note.content }} />
+              <div dangerouslySetInnerHTML={{ __html: sanitizeNote(note.content) }} />
             ) : (
               <p className="text-indigo-300 italic text-sm">Geen inhoud.</p>
             )}

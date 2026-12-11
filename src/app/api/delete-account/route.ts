@@ -1,8 +1,13 @@
 import { createClient } from '@/lib/supabase/server'
 import { createClient as createAdminClient } from '@supabase/supabase-js'
-import { NextResponse } from 'next/server'
+import { NextResponse, type NextRequest } from 'next/server'
 
-export async function DELETE() {
+export async function DELETE(request: NextRequest) {
+  const origin = request.headers.get('origin')
+  if (origin && new URL(origin).host !== request.headers.get('host')) {
+    return NextResponse.json({ error: 'Niet toegestaan' }, { status: 403 })
+  }
+
   const supabase = await createClient()
   const { data: { user } } = await supabase.auth.getUser()
 
@@ -28,7 +33,7 @@ export async function DELETE() {
   })
   const { error } = await admin.auth.admin.deleteUser(user.id)
 
-  if (error) return NextResponse.json({ error: error.message }, { status: 500 })
+  if (error) return NextResponse.json({ error: 'Verwijderen lukte niet. Probeer het later opnieuw.' }, { status: 500 })
 
   return NextResponse.json({ success: true })
 }

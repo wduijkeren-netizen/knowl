@@ -2,12 +2,24 @@ import { createClient } from '@/lib/supabase/server'
 import { redirect } from 'next/navigation'
 import AdminDashboard from './AdminDashboard'
 import { ADMIN_EMAIL } from '@/lib/admin'
+import { cookies } from 'next/headers'
+import { ADMIN_COOKIE, MIN_CODE_LENGTH, verifyAdminToken } from '@/lib/adminAuth'
+import AdminLogin from './AdminLogin'
+import { lockAdmin } from './actions'
+
+export const dynamic = 'force-dynamic'
+export const metadata = { title: 'Beheer — Knowl', robots: { index: false, follow: false } }
 
 export default async function AdminPage() {
   const supabase = await createClient()
   const { data: { user } } = await supabase.auth.getUser()
 
   if (!user || user.email !== ADMIN_EMAIL) redirect('/')
+
+  const secret = process.env.ADMIN_CODE ?? ''
+  if (!verifyAdminToken(cookies().get(ADMIN_COOKIE)?.value, user.id, secret)) {
+    return <AdminLogin configured={secret.length >= MIN_CODE_LENGTH} />
+  }
 
   const { data: events } = await supabase
     .from('guest_events')
@@ -65,6 +77,10 @@ export default async function AdminPage() {
   })
 
   return (
+    <>
+    <form action={lockAdmin} className="fixed top-3 right-3 z-50">
+      <button className="text-xs font-semibold bg-white border border-indigo-100 shadow-sm rounded-lg px-3 py-1.5 text-slate-700 hover:bg-indigo-50">Beheer vergrendelen</button>
+    </form>
     <AdminDashboard
       events={allEvents}
       totalSessions={uniqueSessions}
@@ -78,5 +94,6 @@ export default async function AdminPage() {
       recentSessions={recentSessions}
       dailyCounts={dailyCounts}
     />
+    </>
   )
 }
